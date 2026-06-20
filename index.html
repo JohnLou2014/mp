@@ -1,0 +1,452 @@
+<!DOCTYPE html>
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>简易钢琴键盘</title><link rel="icon" href="https://img1.baidu.com/it/u=4288973125,3516187369&fm=253&fmt=auto&app=120&f=PNG?w=300&h=300" type="image/png">
+    
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://cdn.jsdelivr.net/npm/font-awesome@4.7.0/css/font-awesome.min.css" rel="stylesheet">
+    
+    <!-- 配置Tailwind自定义颜色和字体 -->
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        piano: {
+                            white: '#f8f8f8',
+                            black: '#1a1a1a',
+                            accent: '#3b82f6',
+                            secondary: '#6366f1'
+                        }
+                    },
+                    fontFamily: {
+                        inter: ['Inter', 'system-ui', 'sans-serif'],
+                    },
+                }
+            }
+        }
+    </script>
+    
+    <style type="text/tailwindcss">
+        @layer utilities {
+            .piano-key-white {
+                @apply w-16 h-64 bg-piano-white rounded-b-lg border border-gray-200 shadow-md 
+                       flex flex-col items-center justify-end p-2 cursor-pointer transition-all 
+                       duration-150 hover:bg-piano-white/80 active:scale-[0.98] active:shadow-inner;
+            }
+            .piano-key-black {
+                @apply absolute w-10 h-40 bg-piano-black rounded-b-lg shadow-md 
+                       flex flex-col items-center justify-end p-2 cursor-pointer transition-all 
+                       duration-150 hover:bg-piano-black/80 active:scale-[0.98] active:shadow-inner
+                       z-10;
+            }
+            .note-display {
+                @apply text-2xl font-bold text-piano-accent transition-all duration-300 
+                       transform translate-y-0 opacity-100;
+            }
+            .note-hidden {
+                @apply opacity-0 transform translate-y-4;
+            }
+            .solfege {
+                @apply text-piano-accent font-semibold mb-1;
+            }
+            .solfege-black {
+                @apply text-piano-accent/90 font-semibold mb-0.5 text-xs;
+            }
+            .instrument-selector {
+                @apply bg-white border border-gray-300 rounded-lg px-3 py-2 
+                       focus:outline-none focus:ring-2 focus:ring-piano-accent/50
+                       shadow-sm transition-all;
+            }
+            .transpose-btn {
+                @apply bg-piano-accent hover:bg-piano-accent/80 text-white rounded-lg px-4 py-2
+                       shadow-md transition-all duration-200 focus:outline-none focus:ring-2
+                       focus:ring-piano-accent/50 active:scale-95;
+            }
+        }
+    </style>
+</head>
+<body class="bg-gradient-to-br from-gray-50 to-gray-100 min-h-screen flex flex-col items-center justify-center font-inter p-4">
+    <div class="text-center mb-8">
+        <h1 class="text-[clamp(2rem,5vw,3rem)] font-bold text-gray-800 mb-2">简易钢琴键盘</h1>
+        <div class="flex flex-col sm:flex-row items-center justify-center gap-4 mt-4 flex-wrap">
+            <p class="text-gray-600 text-lg">点击琴键播放音符 (C 到 C1)</p>
+            <div class="flex items-center gap-2">
+                <label for="instrument" class="text-gray-600">乐器:</label>
+                <select id="instrument" class="instrument-selector">
+                    <option value="piano">钢琴</option>
+                    <option value="violin">小提琴</option>
+                    <option value="clarinet">单簧管</option>
+                    <option value="flute">长笛</option>
+                    <option value="trumpet">小号</option>
+                    <option value="guitar">吉他</option>
+                </select>
+            </div>
+            <!-- 新增升调控制按钮 -->
+            <div class="flex items-center gap-3">
+                <button id="transposeDown" class="transpose-btn">
+                    <i class="fa fa-minus mr-1"></i> 降调
+                </button>
+                <span id="transposeValue" class="text-gray-700 font-medium px-2">0</span>
+                <button id="transposeUp" class="transpose-btn">
+                    <i class="fa fa-plus mr-1"></i> 升调
+                </button>
+            </div>
+        </div>
+        <p class="text-gray-500 mt-2">提示: 也可以使用键盘按键演奏 - 白键: 1-2-3-4-5-6-7-8, 黑键: Q-W-E-R-T</p>
+    </div>
+    
+    <!-- 音符显示区域 -->
+    <div id="noteDisplay" class="h-16 mb-8 flex items-center justify-center">
+        <span class="note-hidden transition-all duration-300"></span>
+    </div>
+    
+    <!-- 钢琴键盘容器 -->
+    <div class="relative w-fit bg-gray-800 p-4 rounded-lg shadow-xl">
+        <!-- 白键 - C D E F G A B C1 -->
+        <div class="flex">
+            <div class="piano-key-white" data-note="C4" data-frequency="261.63">
+                <span class="solfege">do</span>
+                <span class="text-gray-800 font-medium">C <small>(1)</small></span>
+            </div>
+            <div class="piano-key-white" data-note="D4" data-frequency="293.66">
+                <span class="solfege">re</span>
+                <span class="text-gray-800 font-medium">D <small>(2)</small></span>
+            </div>
+            <div class="piano-key-white" data-note="E4" data-frequency="329.63">
+                <span class="solfege">mi</span>
+                <span class="text-gray-800 font-medium">E <small>(3)</small></span>
+            </div>
+            <div class="piano-key-white" data-note="F4" data-frequency="349.23">
+                <span class="solfege">fa</span>
+                <span class="text-gray-800 font-medium">F <small>(4)</small></span>
+            </div>
+            <div class="piano-key-white" data-note="G4" data-frequency="392.00">
+                <span class="solfege">so</span>
+                <span class="text-gray-800 font-medium">G <small>(5)</small></span>
+            </div>
+            <div class="piano-key-white" data-note="A4" data-frequency="440.00">
+                <span class="solfege">la</span>
+                <span class="text-gray-800 font-medium">A <small>(6)</small></span>
+            </div>
+            <div class="piano-key-white" data-note="B4" data-frequency="493.88">
+                <span class="solfege">si</span>
+                <span class="text-gray-800 font-medium">B <small>(7)</small></span>
+            </div>
+            <div class="piano-key-white" data-note="C5" data-frequency="523.25">
+                <span class="solfege">do</span>
+                <span class="text-gray-800 font-medium">C1 <small>(8)</small></span>
+            </div>
+        </div>
+        
+        <!-- 黑键 - C# D# F# G# A# -->
+        <div class="relative -mt-64 ml-10">
+            <div class="piano-key-black" style="left: 1rem;" data-note="C#4" data-frequency="277.18">
+                <span class="solfege-black">do#</span>
+                <span class="text-white text-xs">C# <small>(Q)</small></span>
+            </div>
+            <div class="piano-key-black" style="left: 4rem;" data-note="D#4" data-frequency="311.13">
+                <span class="solfege-black">re#</span>
+                <span class="text-white text-xs">D# <small>(W)</small></span>
+            </div>
+            <div class="piano-key-black" style="left: 12.5rem;" data-note="F#4" data-frequency="369.99">
+                <span class="solfege-black">fa#</span>
+                <span class="text-white text-xs">F# <small>(E)</small></span>
+            </div>
+            <div class="piano-key-black" style="left: 15.5rem;" data-note="G#4" data-frequency="415.30">
+                <span class="solfege-black">so#</span>
+                <span class="text-white text-xs">G# <small>(R)</small></span>
+            </div>
+            <div class="piano-key-black" style="left: 18.5rem;" data-note="A#4" data-frequency="466.16">
+                <span class="solfege-black">la#</span>
+                <span class="text-white text-xs">A# <small>(T)</small></span>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // 创建音频上下文
+        const audioContext = new (window.AudioContext || window.webkitAudioContext)();
+        
+        // 当前选中的乐器
+        let currentInstrument = 'piano';
+        
+        // 当前升降调值（半音数），范围：-12到+12
+        let transposeValue = 0;
+        const maxTranspose = 12;  // 最大升调半音数
+        const minTranspose = -12; // 最大降调半音数
+        
+        // 半音频率比率（2的1/12次方）
+        const semitoneRatio = Math.pow(2, 1/12);
+        
+        // 乐器配置 - 不同乐器使用不同的波形和音量包络
+        const instrumentConfigs = {
+            piano: {
+                type: 'sine',
+                attack: 0.01,
+                decay: 1.5,
+                volume: 0.7
+            },
+            violin: {
+                type: 'sawtooth',
+                attack: 0.1,
+                decay: 2.0,
+                volume: 0.6
+            },
+            clarinet: {
+                type: 'square',
+                attack: 0.05,
+                decay: 2.5,
+                volume: 0.5
+            },
+            flute: {
+                type: 'sine',
+                attack: 0.2,
+                decay: 3.0,
+                volume: 0.4
+            },
+            trumpet: {
+                type: 'triangle',
+                attack: 0.02,
+                decay: 1.8,
+                volume: 0.8
+            },
+            guitar: {
+                type: 'sawtooth',
+                attack: 0.05,
+                decay: 2.5,
+                volume: 0.6,
+                hasHarmonics: true
+            }
+        };
+        
+        // DOM元素
+        const noteDisplay = document.querySelector('#noteDisplay span');
+        const instrumentSelect = document.getElementById('instrument');
+        const transposeUpBtn = document.getElementById('transposeUp');
+        const transposeDownBtn = document.getElementById('transposeDown');
+        const transposeValueDisplay = document.getElementById('transposeValue');
+        
+        // 监听乐器选择变化
+        instrumentSelect.addEventListener('change', (e) => {
+            currentInstrument = e.target.value;
+            const selectedOption = e.target.options[e.target.selectedIndex];
+            showNote(`已切换到${selectedOption.text}`);
+        });
+        
+        // 升调按钮事件
+        transposeUpBtn.addEventListener('click', () => {
+            if (transposeValue < maxTranspose) {
+                transposeValue++;
+                updateTransposeDisplay();
+                showNote(`升调: ${transposeValue > 0 ? '+' : ''}${transposeValue} 半音`);
+            }
+        });
+        
+        // 降调按钮事件
+        transposeDownBtn.addEventListener('click', () => {
+            if (transposeValue > minTranspose) {
+                transposeValue--;
+                updateTransposeDisplay();
+                showNote(`降调: ${transposeValue} 半音`);
+            }
+        });
+        
+        // 更新升降调显示
+        function updateTransposeDisplay() {
+            transposeValueDisplay.textContent = transposeValue > 0 ? `+${transposeValue}` : transposeValue;
+        }
+        
+        // 计算经过升降调后的频率
+        function getTransposedFrequency(baseFrequency) {
+            // 频率 = 基础频率 × (2^(1/12))^升降调半音数
+            return baseFrequency * Math.pow(semitoneRatio, transposeValue);
+        }
+        
+        // 播放音符的函数
+        function playNote(baseFrequency, noteName) {
+            // 确保音频上下文处于运行状态
+            if (audioContext.state === 'suspended') {
+                audioContext.resume();
+            }
+            
+            // 计算升降调后的频率
+            const frequency = getTransposedFrequency(baseFrequency);
+            
+            // 获取当前乐器配置
+            const config = instrumentConfigs[currentInstrument];
+            
+            // 如果是吉他，使用带有泛音的播放方式
+            if (config.hasHarmonics) {
+                playGuitarNote(frequency, noteName, config);
+                return;
+            }
+            
+            // 普通乐器播放方式
+            const oscillator = audioContext.createOscillator();
+            const gainNode = audioContext.createGain();
+            
+            oscillator.connect(gainNode);
+            gainNode.connect(audioContext.destination);
+            
+            oscillator.type = config.type;
+            oscillator.frequency.setValueAtTime(frequency, audioContext.currentTime);
+            
+            // 设置音量包络
+            gainNode.gain.setValueAtTime(0, audioContext.currentTime);
+            gainNode.gain.linearRampToValueAtTime(config.volume, audioContext.currentTime + config.attack);
+            gainNode.gain.linearRampToValueAtTime(0, audioContext.currentTime + config.attack + config.decay);
+            
+            // 显示音符名称和当前调式
+            const displayNote = transposeValue !== 0 
+                ? `${noteName} (${transposeValue > 0 ? '+' : ''}${transposeValue})` 
+                : noteName;
+            showNote(displayNote);
+            
+            oscillator.start();
+            oscillator.stop(audioContext.currentTime + config.attack + config.decay);
+            
+            oscillator.onended = () => {
+                oscillator.disconnect();
+                gainNode.disconnect();
+            };
+        }
+        
+        // 吉他音符播放函数 - 带有泛音效果
+        function playGuitarNote(frequency, noteName, config) {
+            // 主音振荡器
+            const mainOsc = audioContext.createOscillator();
+            const mainGain = audioContext.createGain();
+            
+            // 泛音1 (3倍频)
+            const harmonic1 = audioContext.createOscillator();
+            const harmonic1Gain = audioContext.createGain();
+            
+            // 泛音2 (5倍频)
+            const harmonic2 = audioContext.createOscillator();
+            const harmonic2Gain = audioContext.createGain();
+            
+            // 总音量控制
+            const masterGain = audioContext.createGain();
+            
+            // 连接节点
+            mainOsc.connect(mainGain);
+            harmonic1.connect(harmonic1Gain);
+            harmonic2.connect(harmonic2Gain);
+            
+            mainGain.connect(masterGain);
+            harmonic1Gain.connect(masterGain);
+            harmonic2Gain.connect(masterGain);
+            
+            masterGain.connect(audioContext.destination);
+            
+            // 设置频率
+            mainOsc.frequency.setValueAtTime(frequency, audioContext.currentTime);
+            harmonic1.frequency.setValueAtTime(frequency * 3, audioContext.currentTime);
+            harmonic2.frequency.setValueAtTime(frequency * 5, audioContext.currentTime);
+            
+            // 设置波形
+            mainOsc.type = 'sawtooth';
+            harmonic1.type = 'sawtooth';
+            harmonic2.type = 'sawtooth';
+            
+            // 设置泛音音量 (比主音小)
+            mainGain.gain.value = config.volume;
+            harmonic1Gain.gain.value = config.volume * 0.2;  // 主音量的20%
+            harmonic2Gain.gain.value = config.volume * 0.1;  // 主音量的10%
+            
+            // 设置吉他特有的音量包络 - 模拟弦的衰减
+            masterGain.gain.setValueAtTime(0, audioContext.currentTime);
+            masterGain.gain.linearRampToValueAtTime(config.volume, audioContext.currentTime + config.attack);
+            masterGain.gain.exponentialRampToValueAtTime(0.01, audioContext.currentTime + config.attack + config.decay);
+            
+            // 显示音符名称和当前调式
+            const displayNote = transposeValue !== 0 
+                ? `${noteName} (${transposeValue > 0 ? '+' : ''}${transposeValue})` 
+                : noteName;
+            showNote(displayNote);
+            
+            // 开始播放
+            mainOsc.start();
+            harmonic1.start();
+            harmonic2.start();
+            
+            // 设置停止时间
+            const stopTime = audioContext.currentTime + config.attack + config.decay;
+            mainOsc.stop(stopTime);
+            harmonic1.stop(stopTime);
+            harmonic2.stop(stopTime);
+            
+            // 清理
+            mainOsc.onended = () => {
+                mainOsc.disconnect();
+                mainGain.disconnect();
+                harmonic1.disconnect();
+                harmonic1Gain.disconnect();
+                harmonic2.disconnect();
+                harmonic2Gain.disconnect();
+                masterGain.disconnect();
+            };
+        }
+        
+        // 显示音符名称或状态信息
+        function showNote(text) {
+            noteDisplay.textContent = text;
+            noteDisplay.classList.remove('note-hidden');
+            noteDisplay.classList.add('note-display');
+            
+            // 淡出效果
+            setTimeout(() => {
+                noteDisplay.classList.remove('note-display');
+                noteDisplay.classList.add('note-hidden');
+            }, 300);
+        }
+        
+        // 为所有琴键添加点击事件
+        document.querySelectorAll('[data-note]').forEach(key => {
+            key.addEventListener('click', () => {
+                const baseFrequency = parseFloat(key.getAttribute('data-frequency'));
+                const note = key.getAttribute('data-note');
+                playNote(baseFrequency, note);
+            });
+        });
+        
+        // 键盘映射 - 白键: 1-2-3-4-5-6-7-8, 黑键: Q-W-E-R-T
+        const keyMap = {
+            '1': 'C4',    'q': 'C#4',
+            '2': 'D4',    'w': 'D#4',
+            '3': 'E4',
+            '4': 'F4',    'e': 'F#4',
+            '5': 'G4',    'r': 'G#4',
+            '6': 'A4',    't': 'A#4',
+            '7': 'B4',
+            '8': 'C5'
+        };
+        
+        // 键盘事件监听
+        document.addEventListener('keydown', (e) => {
+            const note = keyMap[e.key.toLowerCase()];
+            if (note) {
+                e.preventDefault(); // 防止按键的默认行为
+                const keyElement = document.querySelector(`[data-note="${note}"]`);
+                if (keyElement) {
+                    // 添加视觉反馈
+                    keyElement.classList.add('scale-[0.98]', 'shadow-inner');
+                    
+                    // 播放音符
+                    const baseFrequency = parseFloat(keyElement.getAttribute('data-frequency'));
+                    playNote(baseFrequency, note);
+                    
+                    // 移除视觉反馈
+                    setTimeout(() => {
+                        keyElement.classList.remove('scale-[0.98]', 'shadow-inner');
+                    }, 150);
+                }
+            }
+        });
+    </script>
+</body>
+</html>
